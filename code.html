@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>2D Collision</title>
+<style>
+  body {
+    background: #111111ff;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+  }
+  canvas {
+    border: 2px solid #555;
+    background: #3b8402ff;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="table" width="800" height="400"></canvas>
+
+<script>
+const canvas = document.getElementById('table')
+const ctx = canvas.getContext('2d')
+
+// ---------------- BALLS ----------------
+const ball1 = {
+  x: 600,
+  y: 300,
+  vx: 500,
+  vy: 100,
+  r: 20,
+  m: 1
+}
+
+const ball2 = {
+  x: 600,
+  y: 300,
+  vx: 500,
+  vy: 0,
+  r: 20,
+  m: 1
+}
+
+const ball3 = {
+  x: 600,
+  y: 300,
+  vx: 500,
+  vy: 0,
+  r: 20,
+  m: 1
+}
+const ball4 = {
+  x: 600,
+  y: 300,
+  vx: 500,
+  vy: 0,
+  r: 20,
+  m: 1
+}
+
+
+
+// ---------------- DRAW ----------------
+function drawBall(ball, color) {
+  ctx.beginPath()
+  ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2)
+  ctx.fillStyle = color
+  ctx.fill()
+}
+
+// ---------------- UPDATE ----------------
+function update(ball, dt) {
+  ball.x += ball.vx * dt
+  ball.y += ball.vy * dt
+
+  if (ball.x - ball.r <= 0 || ball.x + ball.r >= canvas.width) {
+    ball.vx *= -1
+    ball.x = Math.max(ball.r, Math.min(canvas.width - ball.r, ball.x))
+  }
+
+  if (ball.y - ball.r <= 0 || ball.y + ball.r >= canvas.height) {
+    ball.vy *= -1
+    ball.y = Math.max(ball.r, Math.min(canvas.height - ball.r, ball.y))
+  }
+}
+
+// ---------------- COLLISION CHECK ----------------
+function isColliding(b1, b2) {
+  const dx = b2.x - b1.x
+  const dy = b2.y - b1.y
+  return Math.hypot(dx, dy) <= b1.r + b2.r
+}
+
+// ---------------- COLLISION RESOLUTION ----------------
+function resolveCollision(b1, b2) {
+  const dx = b2.x - b1.x
+  const dy = b2.y - b1.y
+  const dist = Math.hypot(dx, dy)
+
+  // Normal
+  const nx = dx / dist
+  const ny = dy / dist
+
+  // Tangent
+  const tx = -ny
+  const ty = nx
+
+  // Decompose velocities
+  const v1n = b1.vx * nx + b1.vy * ny
+  const v1t = b1.vx * tx + b1.vy * ty
+  const v2n = b2.vx * nx + b2.vy * ny
+  const v2t = b2.vx * tx + b2.vy * ty
+
+  // 1D elastic collision (normal)
+  const v1nAfter = ((b1.m - b2.m) * v1n + 2 * b2.m * v2n) / (b1.m + b2.m)
+  const v2nAfter = ((b2.m - b1.m) * v2n + 2 * b1.m * v1n) / (b1.m + b2.m)
+
+  // Convert back to x/y
+  b1.vx = v1nAfter * nx + v1t * tx
+  b1.vy = v1nAfter * ny + v1t * ty
+  b2.vx = v2nAfter * nx + v2t * tx
+  b2.vy = v2nAfter * ny + v2t * ty
+
+  // Resolve overlap
+  const overlap = b1.r + b2.r - dist
+  b1.x -= (overlap / 2) * nx
+  b1.y -= (overlap / 2) * ny
+  b2.x += (overlap / 2) * nx
+  b2.y += (overlap / 2) * ny
+}
+
+// ---------------- ANIMATION LOOP ----------------
+let last = performance.now()
+
+function animate(t) {
+  const dt = (t - last) / 1000
+  last = t
+
+  update(ball1, dt)
+  update(ball2, dt)
+  update(ball3, dt)
+  update(ball4, dt)
+
+
+
+  if (isColliding(ball1, ball2)) {
+    resolveCollision(ball1, ball2)
+  }
+  if (isColliding(ball3, ball2)) {
+    resolveCollision(ball3, ball2)
+  }
+  if (isColliding(ball1, ball3)) {
+    resolveCollision(ball1, ball3)
+  }
+  if (isColliding(ball1, ball4)) {
+    resolveCollision(ball1, ball4)
+  }
+  if (isColliding(ball2, ball4)) {
+    resolveCollision(ball2, ball4)
+  }
+  if (isColliding(ball3, ball4)) {
+    resolveCollision(ball3, ball4)
+  }
+
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height)
+  drawBall(ball1, '#ffea00')
+  drawBall(ball2, '#00aaff')
+  drawBall(ball3, '#ff0123ff')
+  drawBall(ball4, '#5eff01ff')
+
+
+  requestAnimationFrame(animate)
+}
+
+requestAnimationFrame(animate)
+</script>
+
+</body>
+</html>
